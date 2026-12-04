@@ -16,7 +16,14 @@ import { fileURLToPath } from 'node:url';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, buildDossier, type DossierCaps } from './vendor/makefun-game.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// The grader's output directory: /output in its container, or the
+// MAKEFUN_OUTPUT_DIR stand-in for a local run.
+function outputDir(): string {
+  return process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+}
+
+const out = outputDir();
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
@@ -27,13 +34,18 @@ if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), joi
 // bytes; the others refuse an entry the scorer would refuse (more than 4
 // screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of
 // game files, in all, or a path under game/ over 1000 bytes).
-const caps: DossierCaps = {
-  text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 262144 },
-  game_max_files: 993,
-  game_max_bytes: 50331648,
-  game_path_max_bytes: 1000,
-};
+// The caps as a function, so the hand-in reads them from one place.
+function scorerCaps(): DossierCaps {
+  return {
+    text_max_bytes: 163840,
+    screenshots: { max: 4, max_bytes: 262144 },
+    game_max_files: 993,
+    game_max_bytes: 50331648,
+    game_path_max_bytes: 1000,
+  };
+}
+
+const caps: DossierCaps = scorerCaps();
 try {
   writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
 } catch (err) {
